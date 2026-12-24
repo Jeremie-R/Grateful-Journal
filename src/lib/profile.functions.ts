@@ -1,65 +1,53 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireUser } from "@/lib/auth-middleware";
+import { db } from "@/lib/db.server";
+
+interface ProfileRow {
+  id: string;
+  nickname: string | null;
+  created_at: Date;
+  homescreen_prompt_dismissed: boolean;
+}
+
+const toProfile = (row: ProfileRow) => ({ ...row, created_at: row.created_at.toISOString() });
 
 export const getProfile = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireUser])
   .handler(async ({ context }) => {
-    const { data, error } = await context.supabase
-      .from("profiles")
-      .select("id, nickname, created_at, homescreen_prompt_dismissed")
-      .eq("user_id", context.userId)
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-
-    // Ensure a profile exists (defensive — trigger normally handles this)
-    if (!data) {
-      const { data: created, error: createErr } = await context.supabase
-        .from("profiles")
-        .insert({ user_id: context.userId })
-        .select("id, nickname, created_at, homescreen_prompt_dismissed")
-        .maybeSingle();
-      if (createErr) throw new Error(createErr.message);
-      return created;
-    }
-    return data;
+    // Creates the profile on first visit; the no-op update makes RETURNING yield an existing row.
+    const [row] = await db()`
+      INSERT INTO profiles (user_id) VALUES (${context.userId})
+      ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
+      RETURNING id, nickname, created_at, homescreen_prompt_dismissed`;
+    return toProfile(row as ProfileRow);
   });
 
 export const updateNickname = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ nickname: z.string().max(60).nullable() }).parse(input),
-  )
+  .middleware([requireUser])
+  .validator((input: unknown) => z.object({ nickname: z.string().max(60).nullable() }).parse(input))
   .handler(async ({ data, context }) => {
-    const { data: row, error } = await context.supabase
-      .from("profiles")
-      .update({ nickname: data.nickname })
-      .eq("user_id", context.userId)
-      .select("id, nickname, created_at, homescreen_prompt_dismissed")
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    return row;
+    const [row] = await db()`
+      UPDATE profiles SET nickname = ${data.nickname}, updated_at = now()
+      WHERE user_id = ${context.userId}
+      RETURNING id, nickname, created_at, homescreen_prompt_dismissed`;
+    return row ? toProfile(row as ProfileRow) : null;
   });
 
 export const dismissHomescreenPrompt = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireUser])
   .handler(async ({ context }) => {
-    const { data: row, error } = await context.supabase
-      .from("profiles")
-      .update({ homescreen_prompt_dismissed: true })
-      .eq("user_id", context.userId)
-      .select("id, nickname, created_at, homescreen_prompt_dismissed")
-      .maybeSingle();
-    if (error) throw new Error(error.message);
-    return row;
+    const [row] = await db()`
+      UPDATE profiles SET homescreen_prompt_dismissed = true, updated_at = now()
+      WHERE user_id = ${context.userId}
+      RETURNING id, nickname, created_at, homescreen_prompt_dismissed`;
+    return row ? toProfile(row as ProfileRow) : null;
   });
 
 export const deleteAccount = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+  .middleware([requireUser])
   .handler(async ({ context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Cascades to profiles and entries via ON DELETE CASCADE
-    const { error } = await supabaseAdmin.auth.admin.deleteUser(context.userId);
-    if (error) throw new Error(error.message);
+    // Cascades to sessions, linked sign-ins, profile and entries.
+    await db()`DELETE FROM neon_auth."user" WHERE id = ${context.userId}`;
     return { ok: true };
   });

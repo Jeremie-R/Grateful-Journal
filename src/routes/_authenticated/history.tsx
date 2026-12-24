@@ -10,7 +10,7 @@ import { listEntries } from "@/lib/entries.functions";
 import { getProfile, updateNickname, deleteAccount } from "@/lib/profile.functions";
 import { generateReflection } from "@/lib/ai.functions";
 import { deleteAllEntries } from "@/lib/entries.functions";
-import { supabase } from "@/integrations/supabase/client";
+import { authClient } from "@/lib/auth-client";
 import {
   monthlyMoodBars, specialDistribution, specialMoodCorrelation,
   recentMoodPoints, recentMoodWeights, recentSpecialCounts,
@@ -548,7 +548,7 @@ function AboutView({ entries }: { entries: JournalEntry[] }) {
   const deleteMutation = useMutation({
     mutationFn: () => removeAccount(),
     onSuccess: async () => {
-      await supabase.auth.signOut();
+      await authClient.signOut();
       navigate({ to: "/auth" });
     },
   });
@@ -566,7 +566,7 @@ function AboutView({ entries }: { entries: JournalEntry[] }) {
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
-    await supabase.auth.signOut();
+    await authClient.signOut();
     navigate({ to: "/auth", replace: true });
   }
 

@@ -7,11 +7,9 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { reportLovableError } from "../lib/lovable-error-reporting";
-import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -38,9 +36,6 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-  useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
-  }, [error]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -79,16 +74,28 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Grateful — a daily gratitude journal" },
-      { name: "description", content: "A calm, simple space to note what you're grateful for each day and gently track your mood over time." },
+      {
+        name: "description",
+        content:
+          "A calm, simple space to note what you're grateful for each day and gently track your mood over time.",
+      },
       { name: "author", content: "Grateful" },
       { property: "og:title", content: "Grateful — a daily gratitude journal" },
-      { property: "og:description", content: "A calm, simple space to note what you're grateful for each day and gently track your mood over time." },
+      {
+        property: "og:description",
+        content:
+          "A calm, simple space to note what you're grateful for each day and gently track your mood over time.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Grateful — a daily gratitude journal" },
-      { name: "twitter:description", content: "A calm, simple space to note what you're grateful for each day and gently track your mood over time." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/ErHcbu28iBhLrB6SOMgbS2hkZgf2/social-images/social-1782912491309-GratefulDemo.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/ErHcbu28iBhLrB6SOMgbS2hkZgf2/social-images/social-1782912491309-GratefulDemo.webp" },
+      {
+        name: "twitter:description",
+        content:
+          "A calm, simple space to note what you're grateful for each day and gently track your mood over time.",
+      },
+      { property: "og:image", content: "https://grateful.app.roberrini.com/og-image.png" },
+      { name: "twitter:image", content: "https://grateful.app.roberrini.com/og-image.png" },
       // PWA / iOS home-screen standalone app
       { name: "theme-color", content: "#f7f3ed" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
@@ -128,16 +135,6 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const router = useRouter();
-
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
-    });
-    return () => data.subscription.unsubscribe();
-  }, [router, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Download, LogOut } from "lucide-react";
 import { toast } from "sonner";
 import { InstallSteps } from "@/components/Install";
+import { LetterSettings } from "@/components/Letter";
 import { Mood } from "@/components/Mood";
 import {
   AlertDialog,
@@ -18,6 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { syncWidgets } from "@/lib/android";
 import { authClient } from "@/lib/auth-client";
+import { setClaudeKey } from "@/lib/claude";
 import { dayKey } from "@/lib/dates";
 import { deleteAllEntries } from "@/lib/entries.functions";
 import { useInstallKind } from "@/lib/install";
@@ -39,6 +41,7 @@ function SettingsPage() {
     stopSync();
     // The home screen shouldn't keep showing the moods of someone who left.
     syncWidgets([]);
+    setClaudeKey(null);
     await authClient.signOut();
     await navigate({ to: "/auth", replace: true });
     queryClient.clear();
@@ -123,6 +126,8 @@ function SettingsPage() {
           Sign out
         </Row>
       </section>
+
+      <LetterSettings />
 
       <section className="mt-7">
         <h2 className="mb-1 px-1 text-xl">Start over</h2>

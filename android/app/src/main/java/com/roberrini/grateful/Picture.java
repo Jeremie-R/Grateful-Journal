@@ -27,26 +27,62 @@ final class Picture {
 
     private Picture() {}
 
-    /** The colours in an odd shape, with the most frequent mood standing in it. */
-    static Bitmap shape(String pathData, int[] counts, int width, int height) {
-        Path path = PathParser.createPathFromPathData(pathData);
-        RectF bounds = new RectF();
-        path.computeBounds(bounds, true);
-        float scale = Math.min(width / bounds.width(), height / bounds.height());
-        Matrix fit = new Matrix();
-        fit.setTranslate(-bounds.left, -bounds.top);
-        fit.postScale(scale, scale);
-        path.transform(fit);
-        int w = Math.max(1, Math.round(bounds.width() * scale));
-        int h = Math.max(1, Math.round(bounds.height() * scale));
+    /** An odd shape, as large as fits a widget. The home screen centres it. */
+    static final class Outline {
+        final Path path;
+        final int width;
+        final int height;
+        private final Matrix fit = new Matrix();
 
+        Outline(String pathData, int width, int height) {
+            path = PathParser.createPathFromPathData(pathData);
+            RectF bounds = new RectF();
+            path.computeBounds(bounds, true);
+            float scale = Math.min(width / bounds.width(), height / bounds.height());
+            fit.setTranslate(-bounds.left, -bounds.top);
+            fit.postScale(scale, scale);
+            path.transform(fit);
+            this.width = Math.max(1, Math.round(bounds.width() * scale));
+            this.height = Math.max(1, Math.round(bounds.height() * scale));
+        }
+
+        /** The triangle's bubble, in this picture's pixels. */
+        RectF plus() {
+            RectF circle = new RectF(Art.PLUS_X - Art.PLUS_RADIUS, Art.PLUS_Y - Art.PLUS_RADIUS,
+                    Art.PLUS_X + Art.PLUS_RADIUS, Art.PLUS_Y + Art.PLUS_RADIUS);
+            fit.mapRect(circle);
+            return circle;
+        }
+    }
+
+    /** The colours in the logo's window, with the most frequent mood standing in it. */
+    static Bitmap window(Outline outline, int[] counts) {
         int top = MoodData.top(counts);
-        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(outline.width, outline.height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        canvas.drawPath(path, mix(top < 0 ? EVERY_MOOD : counts, w, h));
-        float size = w * .64f;
-        canvas.clipPath(path);
-        character(canvas, top < 0 ? WELCOME : top, (w - size) / 2f, h - size * .98f, size, Color.WHITE);
+        canvas.drawPath(outline.path, mix(top < 0 ? EVERY_MOOD : counts, outline.width, outline.height));
+        float size = outline.width * .64f;
+        canvas.clipPath(outline.path);
+        character(canvas, top < 0 ? WELCOME : top, (outline.width - size) / 2f, outline.height - size * .98f, size, Color.WHITE);
+        return bitmap;
+    }
+
+    /** The colours in the triangle, with a white bubble that starts an entry. */
+    static Bitmap triangle(Outline outline, int[] counts) {
+        Bitmap bitmap = Bitmap.createBitmap(outline.width, outline.height, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        canvas.drawPath(outline.path, mix(MoodData.top(counts) < 0 ? EVERY_MOOD : counts, outline.width, outline.height));
+
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(Color.WHITE);
+        canvas.drawOval(outline.plus(), paint);
+        Path plus = PathParser.createPathFromPathData(Art.PLUS);
+        plus.transform(outline.fit);
+        paint.setColor(Art.INK);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        paint.setStrokeWidth(outline.fit.mapRadius(Art.PLUS_WIDTH));
+        canvas.drawPath(plus, paint);
         return bitmap;
     }
 

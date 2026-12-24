@@ -15,6 +15,8 @@ import {
   LOGO_MONO,
   LOGO_WINDOW,
   MOOD_COLORS,
+  PLUS,
+  PLUS_PATH,
   WIDGET_SHAPES,
   character,
   type Paint,
@@ -111,8 +113,8 @@ await png(join(pub, "og-image.png"), social, 1200, 630);
 // The widgets as the widget picker shows them.
 const preview = (name: string, html: string, w: number, h: number) =>
   png(join(res, `drawable-nodpi/preview_${name}.png`), html, w, h);
-const shaped = (d: string, counts: number[], level: number) =>
-  scene(400, 400, counts, friend(level, 64, 392, 272), `clip-path:path('${scalePath(d, 2)}')`);
+const shaped = (d: string, counts: number[], svg: string) =>
+  scene(400, 400, counts, svg, `clip-path:path('${scalePath(d, 2)}')`);
 /** Scales path data that only uses absolute commands. */
 function scalePath(d: string, k: number) {
   return d.replace(/([MLHVCSQTAZ])([^MLHVCSQTAZ]*)/g, (_, cmd: string, args: string) => {
@@ -121,8 +123,22 @@ function scalePath(d: string, k: number) {
     return cmd + n.map((v, i) => (cmd === "A" && [2, 3, 4].includes(i % 7) ? v : v * k)).join(" ");
   });
 }
-await preview("window", shaped(WIDGET_SHAPES.arch, [0, 1, 2, 5, 3], 3), 400, 400);
-await preview("triangle", shaped(WIDGET_SHAPES.triangle, [1, 3, 2, 2, 5], 4), 400, 400);
+await preview(
+  "window",
+  shaped(WIDGET_SHAPES.arch, [0, 1, 2, 5, 3], friend(3, 64, 392, 272)),
+  400,
+  400,
+);
+await preview(
+  "triangle",
+  shaped(
+    WIDGET_SHAPES.triangle,
+    [1, 3, 2, 2, 5],
+    `<g transform="scale(2)"><circle cx="${PLUS.x}" cy="${PLUS.y}" r="${PLUS.r}" fill="#fff"/><path d="${PLUS_PATH}" stroke="${INK}" stroke-width="${PLUS.width}" stroke-linecap="round"/></g>`,
+  ),
+  400,
+  400,
+);
 await preview(
   "card",
   scene(
@@ -171,6 +187,12 @@ final class Art {
 
     static final String WINDOW = "${LOGO_WINDOW}";
     static final String TRIANGLE = "${WIDGET_SHAPES.triangle}";
+    /** The triangle's "new entry" bubble. */
+    static final float PLUS_X = ${PLUS.x}f;
+    static final float PLUS_Y = ${PLUS.y}f;
+    static final float PLUS_RADIUS = ${PLUS.r}f;
+    static final String PLUS = "${PLUS_PATH}";
+    static final float PLUS_WIDTH = ${PLUS.width}f;
 
     static final float CHARACTER_WIDTH = ${FULL_BOX[2]};
     static final float CHARACTER_HEIGHT = ${FULL_BOX[3]};

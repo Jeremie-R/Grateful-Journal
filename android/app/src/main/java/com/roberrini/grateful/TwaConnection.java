@@ -16,16 +16,21 @@ import androidx.browser.customtabs.CustomTabsService;
 import androidx.browser.customtabs.CustomTabsServiceConnection;
 import androidx.browser.customtabs.CustomTabsSession;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * The app's connection to the browser hosting the web app, kept for as long as the app's process
  * lives (not tied to the launch activity, which finishes as soon as the web app is open).
  *
- * Besides launching the Trusted Web Activity, it opens a postMessage channel to the page: the web
- * app sends the recent moods the widgets are drawn from. Chrome only allows the channel if the site's assetlinks.json lets this app
- * "use_as_origin" (see public/.well-known/assetlinks.json).
+ * Besides launching the Trusted Web Activity, it opens a postMessage channel to the page
+ * (src/lib/android.ts): the web app sends the recent moods the widgets are drawn from, and asks for
+ * the letter that LetterActivity has Gemini Nano write. Chrome only allows the channel if the site's
+ * assetlinks.json lets this app "use_as_origin" (see public/.well-known/assetlinks.json).
  */
 final class TwaConnection extends CustomTabsServiceConnection {
     interface SessionCallback {
@@ -34,6 +39,8 @@ final class TwaConnection extends CustomTabsServiceConnection {
     }
 
     private static final String TAG = "GratefulTwa";
+    /** How long the page's text and the window that writes the letter wait for each other. */
+    private static final long LETTER_WAIT_MS = 6000;
     private static TwaConnection instance;
 
     private final Context context;
@@ -46,6 +53,9 @@ final class TwaConnection extends CustomTabsServiceConnection {
     private boolean originValidated;
     /** A page has loaded that doesn't have a channel yet (one request per page load). */
     private boolean pageWaiting;
+    /** What the page wants a letter from, until LetterActivity takes it. */
+    private String letterPrompt;
+    private Consumer<String> letterTaker;
 
     static synchronized TwaConnection get(Context context) {
         if (instance == null) instance = new TwaConnection(context.getApplicationContext());
@@ -138,7 +148,78 @@ final class TwaConnection extends CustomTabsServiceConnection {
 
         @Override
         public void onPostMessage(@NonNull String message, @Nullable Bundle extras) {
-            main.post(() -> MoodData.receive(context, message));
+            main.post(() -> receive(message));
         }
     };
+
+    private void receive(String message) {
+        try {
+            JSONObject json = new JSONObject(message);
+            switch (json.optString("type")) {
+                case "moods":
+                    MoodData.receive(context, json.getJSONArray("moods"));
+                    break;
+                case "letter-status":
+                    Nano.WORKER.execute(() -> send("letter-status", "status", Nano.status()));
+                    break;
+                case "letter":
+                    letterPrompt = json.getString("prompt");
+                    main.removeCallbacks(giveUpOnLetter);
+                    if (letterTaker != null) handOverLetter();
+                    else main.postDelayed(giveUpOnLetter, LETTER_WAIT_MS);
+                    break;
+                default:
+                    break;
+            }
+        } catch (JSONException e) {
+            Log.w(TAG, "Unreadable message from the page");
+        }
+    }
+
+    /** Gives {@code taker} the text to write from once it's here, or null if none comes. Null stops waiting. */
+    void takeLetter(@Nullable Consumer<String> taker) {
+        letterTaker = taker;
+        main.removeCallbacks(giveUpOnLetter);
+        if (taker == null) return;
+        if (letterPrompt != null) handOverLetter();
+        else main.postDelayed(giveUpOnLetter, LETTER_WAIT_MS);
+    }
+
+    private void handOverLetter() {
+        main.removeCallbacks(giveUpOnLetter);
+        Consumer<String> taker = letterTaker;
+        String prompt = letterPrompt;
+        letterTaker = null;
+        letterPrompt = null;
+        taker.accept(prompt);
+    }
+
+    private final Runnable giveUpOnLetter = () -> {
+        if (letterPrompt != null) sendLetter(null, false);
+        letterPrompt = null;
+        Consumer<String> taker = letterTaker;
+        letterTaker = null;
+        if (taker != null) taker.accept(null);
+    };
+
+    /** The letter, or null when there is none; {@code stopped} if that's because the person went back. */
+    void sendLetter(@Nullable String text, boolean stopped) {
+        if (text != null) send("letter", "text", text);
+        else send("letter", "stopped", stopped);
+    }
+
+    void sendLetterProgress(double share) {
+        send("letter-progress", "share", share);
+    }
+
+    private void send(String type, String key, Object value) {
+        try {
+            String message = new JSONObject().put("type", type).put(key, value).toString();
+            main.post(() -> {
+                if (session != null) session.postMessage(message, null);
+            });
+        } catch (JSONException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
 }

@@ -60,8 +60,8 @@ abstract class MoodWidget extends AppWidgetProvider {
     }
 
     /** A widget that is one picture of the last two weeks. Tapping it opens the app. */
-    static RemoteViews picture(Context context, Bitmap bitmap, int[] counts) {
-        RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_picture);
+    static RemoteViews picture(Context context, int layout, Bitmap bitmap, int[] counts) {
+        RemoteViews views = new RemoteViews(context.getPackageName(), layout);
         views.setImageViewBitmap(android.R.id.background, bitmap);
         views.setContentDescription(android.R.id.background,
                 context.getString(R.string.mix_spoken, MoodData.describe(context, counts)));

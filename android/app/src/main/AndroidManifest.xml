@@ -54,6 +54,26 @@
         </activity>
 
         <!--
+          A see-through window over the page while Gemini Nano writes the letter in Patterns. The
+          page opens it with a link, so it has to be exported; without the page's text it closes.
+        -->
+        <activity
+            android:name=".LetterActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:theme="@style/Theme.Grateful.Letter">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="grateful"
+                    android:host="letter" />
+            </intent-filter>
+        </activity>
+
+        <!--
           Chrome binds to this to open the postMessage channel with the web app (it refuses the
           channel without it). The messages themselves arrive through TwaConnection's callback.
         -->

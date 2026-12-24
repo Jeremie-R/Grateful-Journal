@@ -5,7 +5,6 @@ import android.content.SharedPreferences;
 
 import org.json.JSONArray;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -31,14 +30,8 @@ final class MoodData {
         return context.getSharedPreferences("widgets", Context.MODE_PRIVATE);
     }
 
-    static void receive(Context context, String message) {
-        try {
-            JSONObject json = new JSONObject(message);
-            if (!"moods".equals(json.optString("type"))) return;
-            prefs(context).edit().putString(KEY, json.getJSONArray("moods").toString()).apply();
-        } catch (JSONException e) {
-            return;
-        }
+    static void receive(Context context, JSONArray moods) {
+        prefs(context).edit().putString(KEY, moods.toString()).apply();
         MoodWidget.updateAll(context);
     }
 

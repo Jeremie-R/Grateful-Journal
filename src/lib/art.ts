@@ -120,5 +120,9 @@ export const LOGO_MONO =
 /** Home-screen widget outlines, in a 200 × 200 box. */
 export const WIDGET_SHAPES = {
   arch: "M22 88A78 78 0 0 1 178 88V170A26 26 0 0 1 152 196H48A26 26 0 0 1 22 170Z",
-  triangle: "M79 22C92 1 119 3 130 25L193 146C205 170 190 193 164 191L35 184C9 182 -4 157 9 135Z",
+  triangle:
+    "M5.2 47A34.1 34.1 0 0 1 47 5.2L170.7 38.3A34.1 34.1 0 0 1 186 95.4L95.4 186A34.1 34.1 0 0 1 38.3 170.7Z",
 };
+/** The triangle's "new entry" bubble: a white circle with a plus, in its lower corner. */
+export const PLUS = { x: 71.3, y: 161.9, r: 21, arm: 9, width: 4.6 };
+export const PLUS_PATH = `M${PLUS.x - PLUS.arm} ${PLUS.y}H${PLUS.x + PLUS.arm}M${PLUS.x} ${PLUS.y - PLUS.arm}V${PLUS.y + PLUS.arm}`;

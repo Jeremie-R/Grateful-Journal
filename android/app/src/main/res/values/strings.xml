@@ -7,7 +7,7 @@
     <string name="widget_window">Window</string>
     <string name="widget_window_description">Your last two weeks in colour, seen through a window.</string>
     <string name="widget_triangle">Triangle</string>
-    <string name="widget_triangle_description">Your last two weeks in colour, in a tilted triangle.</string>
+    <string name="widget_triangle_description">Your last two weeks in colour. Tap the plus to start an entry.</string>
     <string name="widget_card">Mood card</string>
     <string name="widget_card_description">Your last two weeks in colour and in words.</string>
     <string name="widget_faces">Quick entry</string>

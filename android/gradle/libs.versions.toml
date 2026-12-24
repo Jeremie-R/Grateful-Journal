@@ -2,9 +2,13 @@
 # Same Android Gradle Plugin as Sundial, matching the Android Studio on this Mac.
 agp = "9.2.1"
 androidbrowserhelper = "2.7.4"
+genai-prompt = "1.0.0"
+guava = "33.4.0-android"
 
 [libraries]
 androidbrowserhelper = { group = "com.google.androidbrowserhelper", name = "androidbrowserhelper", version.ref = "androidbrowserhelper" }
+genai-prompt = { group = "com.google.mlkit", name = "genai-prompt", version.ref = "genai-prompt" }
+guava = { group = "com.google.guava", name = "guava", version.ref = "guava" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

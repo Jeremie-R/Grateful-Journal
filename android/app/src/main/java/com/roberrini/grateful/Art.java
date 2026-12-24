@@ -8,7 +8,13 @@ final class Art {
     static final int[] MOOD_COLORS = {0xFFF4688A, 0xFF9B7DF0, 0xFF58A6F5, 0xFFFFBC38, 0xFF45C48A};
 
     static final String WINDOW = "M0 50A50 50 0 0 1 100 50V106A14 14 0 0 1 86 120H14A14 14 0 0 1 0 106Z";
-    static final String TRIANGLE = "M79 22C92 1 119 3 130 25L193 146C205 170 190 193 164 191L35 184C9 182 -4 157 9 135Z";
+    static final String TRIANGLE = "M5.2 47A34.1 34.1 0 0 1 47 5.2L170.7 38.3A34.1 34.1 0 0 1 186 95.4L95.4 186A34.1 34.1 0 0 1 38.3 170.7Z";
+    /** The triangle's "new entry" bubble. */
+    static final float PLUS_X = 71.3f;
+    static final float PLUS_Y = 161.9f;
+    static final float PLUS_RADIUS = 21f;
+    static final String PLUS = "M62.3 161.9H80.3M71.3 152.9V170.9";
+    static final float PLUS_WIDTH = 4.6f;
 
     static final float CHARACTER_WIDTH = 120;
     static final float CHARACTER_HEIGHT = 126;

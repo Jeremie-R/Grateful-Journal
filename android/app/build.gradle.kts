@@ -25,8 +25,8 @@ android {
         applicationId = "com.roberrini.grateful"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         manifestPlaceholders["webHost"] = webHost
         manifestPlaceholders["webUrl"] = "$webOrigin/"
         resValue("string", "web_origin", webOrigin)
@@ -66,4 +66,7 @@ android {
 
 dependencies {
     implementation(libs.androidbrowserhelper)
+    // Gemini Nano on the phone, for the letter in Patterns. Guava has the futures it answers with.
+    implementation(libs.genai.prompt)
+    implementation(libs.guava)
 }

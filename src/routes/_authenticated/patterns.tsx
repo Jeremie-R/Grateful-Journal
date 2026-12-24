@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Letter } from "@/components/Letter";
 import { Mood } from "@/components/Mood";
 import { MoodMix } from "@/components/MoodMix";
 import { LoadError, Page } from "@/components/Page";
-import { generateReflection } from "@/lib/ai.functions";
 import {
   describeMix,
   goodDaySpecials,
@@ -40,7 +39,7 @@ function PatternsPage() {
           <Month month={month} onChange={setMonth} entries={entries} />
           <Months entries={entries} current={month} onPick={setMonth} />
           <GoodDays entries={entries} />
-          {entries.length > 0 && <Reflection />}
+          {entries.length > 0 && <Letter entries={entries} />}
         </>
       )}
     </Page>
@@ -273,37 +272,6 @@ function GoodDays({ entries }: { entries: JournalEntry[] }) {
           );
         })}
       </ul>
-    </section>
-  );
-}
-
-function Reflection() {
-  const reflect = useMutation({ mutationFn: () => generateReflection() });
-  return (
-    <section className="mt-9 rounded-[2rem] bg-mood-low-soft p-5">
-      <h2 className="text-2xl">A letter about your days</h2>
-      {reflect.data ? (
-        <p className="mt-3 text-[1.0625rem] leading-7 whitespace-pre-line">
-          {reflect.data.summary}
-        </p>
-      ) : (
-        <p className="mt-2 leading-6">
-          An AI reads your latest entries and writes back what it noticed. They’re only sent when
-          you ask.
-        </p>
-      )}
-      {reflect.isError && (
-        <p role="alert" className="mt-3 font-medium text-destructive">
-          {reflect.error.message}
-        </p>
-      )}
-      <button
-        onClick={() => reflect.mutate()}
-        disabled={reflect.isPending}
-        className="mt-4 h-12 rounded-full bg-primary px-6 text-base font-semibold text-primary-foreground disabled:opacity-70"
-      >
-        {reflect.isPending ? "Reading" : reflect.data ? "Write another" : "Write to me"}
-      </button>
     </section>
   );
 }

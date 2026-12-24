@@ -8,6 +8,7 @@ public class WindowWidget extends MoodWidget {
     @Override
     RemoteViews render(Context context, int width, int height) {
         int[] counts = MoodData.counts(context);
-        return picture(context, Picture.shape(Art.WINDOW, counts, width, height), counts);
+        return picture(context, R.layout.widget_picture,
+                Picture.window(new Picture.Outline(Art.WINDOW, width, height), counts), counts);
     }
 }

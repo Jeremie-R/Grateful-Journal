@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Share, X } from "lucide-react";
 import { Mood } from "@/components/Mood";
 import { MoodMix } from "@/components/MoodMix";
-import { WIDGET_SHAPES } from "@/lib/art";
+import { INK, PLUS, PLUS_PATH, WIDGET_SHAPES } from "@/lib/art";
 import { ANDROID_APP_URL, useInstallKind } from "@/lib/install";
 import { dismissHomescreenPrompt, getProfile } from "@/lib/profile.functions";
 
@@ -18,8 +18,7 @@ export function InstallSteps() {
     return (
       <>
         <p className="leading-6">
-          The Android app adds widgets: your mood colours, and five faces that start today’s entry
-          in one tap.
+          The Android app adds widgets: your mood colours, and today’s entry one tap away.
         </p>
         {started && (
           <ol className="mt-3 list-decimal space-y-1.5 pl-5 leading-6">
@@ -72,7 +71,7 @@ export function InstallBanner() {
       {kind === "android" && (
         <div className="mb-3 flex gap-3">
           <WidgetPreview shape="arch" counts={[0, 1, 2, 5, 3]} level={3} />
-          <WidgetPreview shape="triangle" counts={[1, 3, 2, 2, 5]} level={4} />
+          <WidgetPreview shape="triangle" counts={[1, 3, 2, 2, 5]} />
         </div>
       )}
       <h2 className="mb-1 pr-12 text-xl">Keep it on your home screen</h2>
@@ -88,7 +87,8 @@ function WidgetPreview({
 }: {
   shape: keyof typeof WIDGET_SHAPES;
   counts: number[];
-  level: number;
+  /** Who stands in it; without one it gets the "new entry" bubble. */
+  level?: number;
 }) {
   return (
     <div className="h-20 w-20" aria-hidden>
@@ -97,13 +97,20 @@ function WidgetPreview({
         style={{ clipPath: `path("${WIDGET_SHAPES[shape]}")` }}
       >
         <MoodMix counts={counts} aspect={1} />
-        <Mood
-          level={level}
-          full
-          body="#ffffff"
-          size={128}
-          className="absolute -bottom-1 left-[38px]"
-        />
+        {level != null ? (
+          <Mood
+            level={level}
+            full
+            body="#ffffff"
+            size={128}
+            className="absolute -bottom-1 left-[38px]"
+          />
+        ) : (
+          <svg viewBox="0 0 200 200" className="absolute inset-0">
+            <circle cx={PLUS.x} cy={PLUS.y} r={PLUS.r} fill="#ffffff" />
+            <path d={PLUS_PATH} stroke={INK} strokeWidth={PLUS.width} strokeLinecap="round" />
+          </svg>
+        )}
       </div>
     </div>
   );

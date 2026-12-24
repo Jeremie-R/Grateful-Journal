@@ -9,62 +9,58 @@ import {
 } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { Mood } from "@/components/Mood";
+import { CATCH_ANDROID_PORT } from "@/lib/android";
 import appCss from "../styles.css?url";
+
+function Message({
+  level,
+  title,
+  children,
+}: {
+  level: number;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
+      <Mood level={level} full size={130} />
+      <h1 className="mt-4 text-3xl text-balance">{title}</h1>
+      <div className="mt-6 flex flex-wrap justify-center gap-2">{children}</div>
+    </main>
+  );
+}
+
+const button = "grid h-13 place-items-center rounded-full px-7 text-base font-semibold";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
-    </div>
+    <Message level={2} title="There’s no page here">
+      <Link to="/" className={`${button} bg-primary text-primary-foreground`}>
+        Go to today
+      </Link>
+    </Message>
   );
 }
 
 function ErrorComponent({ error, reset }: { error: unknown; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <a
-            href="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </a>
-        </div>
-      </div>
-    </div>
+    <Message level={1} title="This page didn’t load">
+      <button
+        onClick={() => {
+          void router.invalidate();
+          reset();
+        }}
+        className={`${button} bg-primary text-primary-foreground`}
+      >
+        Try again
+      </button>
+      <a href="/" className={`${button} bg-secondary`}>
+        Go to today
+      </a>
+    </Message>
   );
 }
 
@@ -73,36 +69,34 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Grateful — a daily gratitude journal" },
+      { title: "Grateful, a daily gratitude journal" },
       {
         name: "description",
-        content:
-          "A calm, simple space to note what you're grateful for each day and gently track your mood over time.",
+        content: "Tap how you feel, keep a few words, and watch your days turn into colours.",
       },
       { name: "author", content: "Grateful" },
-      { property: "og:title", content: "Grateful — a daily gratitude journal" },
+      { property: "og:title", content: "Grateful, a daily gratitude journal" },
       {
         property: "og:description",
-        content:
-          "A calm, simple space to note what you're grateful for each day and gently track your mood over time.",
+        content: "Tap how you feel, keep a few words, and watch your days turn into colours.",
       },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:title", content: "Grateful — a daily gratitude journal" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "Grateful, a daily gratitude journal" },
       {
         name: "twitter:description",
-        content:
-          "A calm, simple space to note what you're grateful for each day and gently track your mood over time.",
+        content: "Tap how you feel, keep a few words, and watch your days turn into colours.",
       },
       { property: "og:image", content: "https://grateful.app.roberrini.com/og-image.png" },
       { name: "twitter:image", content: "https://grateful.app.roberrini.com/og-image.png" },
       // PWA / iOS home-screen standalone app
-      { name: "theme-color", content: "#f7f3ed" },
+      { name: "theme-color", content: "#ffffff" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
       { name: "apple-mobile-web-app-title", content: "Grateful" },
     ],
+    scripts: [{ children: CATCH_ANDROID_PORT }],
     links: [
       {
         rel: "stylesheet",
@@ -110,7 +104,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-      { rel: "icon", type: "image/png", href: "/icon-192.png" },
+      { rel: "icon", type: "image/svg+xml", href: "/icon.svg" },
     ],
   }),
   shellComponent: RootShell,

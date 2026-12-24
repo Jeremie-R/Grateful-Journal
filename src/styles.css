@@ -2,10 +2,8 @@
 @source "../src";
 @import "tw-animate-css";
 
-@import "@fontsource-variable/quicksand";
-@import "@fontsource-variable/nunito";
-
-@custom-variant dark (&:is(.dark *));
+@import "@fontsource/young-serif";
+@import "@fontsource-variable/figtree";
 
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
@@ -35,92 +33,69 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
-
-  /* Emotion palette — the only saturated colors in the app */
-  --color-mood-sad: var(--mood-sad);
-  --color-mood-sad-soft: var(--mood-sad-soft);
-  --color-mood-mild: var(--mood-mild);
-  --color-mood-mild-soft: var(--mood-mild-soft);
-  --color-mood-avg: var(--mood-avg);
-  --color-mood-avg-soft: var(--mood-avg-soft);
-  --color-mood-okay: var(--mood-okay);
-  --color-mood-okay-soft: var(--mood-okay-soft);
+  --color-mood-rough: var(--mood-rough);
+  --color-mood-rough-soft: var(--mood-rough-soft);
+  --color-mood-low: var(--mood-low);
+  --color-mood-low-soft: var(--mood-low-soft);
+  --color-mood-soso: var(--mood-soso);
+  --color-mood-soso-soft: var(--mood-soso-soft);
   --color-mood-good: var(--mood-good);
   --color-mood-good-soft: var(--mood-good-soft);
+  --color-mood-great: var(--mood-great);
+  --color-mood-great-soft: var(--mood-great-soft);
 
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
+  --font-display: "Young Serif", ui-serif, Georgia, serif;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --font-display: "Quicksand Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --animate-hop: hop 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+
+  @keyframes hop {
+    0% {
+      transform: translateY(14px) scale(0.92, 0.86);
+    }
+    45% {
+      transform: translateY(-10px) scale(0.98, 1.04);
+    }
+    100% {
+      transform: none;
+    }
+  }
 }
 
 :root {
   --radius: 1rem;
 
-  /* Neutral base: soft off-white, charcoal text, grey chrome */
-  --background: oklch(0.985 0.003 90);
-  --foreground: oklch(0.26 0.01 60);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.26 0.01 60);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.26 0.01 60);
-  --primary: oklch(0.28 0.012 60);
-  --primary-foreground: oklch(0.99 0.003 90);
-  --secondary: oklch(0.955 0.004 90);
-  --secondary-foreground: oklch(0.3 0.01 60);
-  --muted: oklch(0.955 0.004 90);
-  --muted-foreground: oklch(0.58 0.008 70);
-  --accent: oklch(0.95 0.004 90);
-  --accent-foreground: oklch(0.3 0.01 60);
-  --destructive: oklch(0.62 0.13 25);
-  --destructive-foreground: oklch(0.99 0.003 90);
-  --border: oklch(0.92 0.004 80);
-  --input: oklch(0.92 0.004 80);
-  --ring: oklch(0.8 0.006 70);
+  --background: #ffffff;
+  --foreground: #1b2540;
+  --card: #ffffff;
+  --card-foreground: #1b2540;
+  --popover: #ffffff;
+  --popover-foreground: #1b2540;
+  --primary: #1b2540;
+  --primary-foreground: #ffffff;
+  --secondary: #eef1f7;
+  --secondary-foreground: #1b2540;
+  --muted: #eef1f7;
+  --muted-foreground: #5b667e;
+  --accent: #eef1f7;
+  --accent-foreground: #1b2540;
+  --destructive: #b4234a;
+  --destructive-foreground: #ffffff;
+  --border: #dde3ec;
+  --input: #c3cbd9;
+  --ring: #1b2540;
 
-  /* Emotion colors — pastel pink, purple, blue, yellow, green */
-  --mood-sad: oklch(0.84 0.08 5);
-  --mood-sad-soft: oklch(0.95 0.035 5);
-  --mood-mild: oklch(0.82 0.08 305);
-  --mood-mild-soft: oklch(0.95 0.035 305);
-  --mood-avg: oklch(0.84 0.07 245);
-  --mood-avg-soft: oklch(0.95 0.03 245);
-  --mood-okay: oklch(0.91 0.09 95);
-  --mood-okay-soft: oklch(0.96 0.045 95);
-  --mood-good: oklch(0.88 0.08 150);
-  --mood-good-soft: oklch(0.95 0.04 150);
-
-  --chart-1: var(--mood-sad);
-  --chart-2: var(--mood-mild);
-  --chart-3: var(--mood-avg);
-  --chart-4: var(--mood-okay);
-  --chart-5: var(--mood-good);
-}
-
-.dark {
-  --background: oklch(0.22 0.008 60);
-  --foreground: oklch(0.96 0.004 90);
-  --card: oklch(0.26 0.008 60);
-  --card-foreground: oklch(0.96 0.004 90);
-  --popover: oklch(0.26 0.008 60);
-  --popover-foreground: oklch(0.96 0.004 90);
-  --primary: oklch(0.96 0.004 90);
-  --primary-foreground: oklch(0.24 0.008 60);
-  --secondary: oklch(0.3 0.008 60);
-  --secondary-foreground: oklch(0.96 0.004 90);
-  --muted: oklch(0.3 0.008 60);
-  --muted-foreground: oklch(0.7 0.006 70);
-  --accent: oklch(0.32 0.008 60);
-  --accent-foreground: oklch(0.96 0.004 90);
-  --destructive: oklch(0.62 0.13 25);
-  --destructive-foreground: oklch(0.99 0.003 90);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.5 0.006 70);
+  /* Same values as MOOD_COLORS in src/lib/art.ts. All of them carry navy text at 4.7:1 or more. */
+  --mood-rough: #f4688a;
+  --mood-rough-soft: #fdd5de;
+  --mood-low: #9b7df0;
+  --mood-low-soft: #e2d9fc;
+  --mood-soso: #58a6f5;
+  --mood-soso-soft: #d2e7fd;
+  --mood-good: #ffbc38;
+  --mood-good-soft: #ffe8b5;
+  --mood-great: #45c48a;
+  --mood-great-soft: #c6f0db;
 }
 
 @layer base {
@@ -132,44 +107,31 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2 {
     font-family: var(--font-display);
+    font-weight: 400;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
-.mood-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  height: 8px;
-  border-radius: 9999px;
-  background: linear-gradient(
-    90deg,
-    var(--mood-sad),
-    var(--mood-mild),
-    var(--mood-avg),
-    var(--mood-okay),
-    var(--mood-good)
-  );
-  outline: none;
-}
-.mood-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 9999px;
-  background: var(--card);
-  border: 3px solid var(--foreground);
-  cursor: pointer;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
-}
-.mood-slider::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 9999px;
-  background: var(--card);
-  border: 3px solid var(--foreground);
-  cursor: pointer;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

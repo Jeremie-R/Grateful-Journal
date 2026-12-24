@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  A Trusted Web Activity: this app opens the Grateful website full screen in Chrome.
+  Same UI, same account and data as the web, and every web deploy updates the app.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Lets the app find a browser that can host it (Android 11+ package visibility). -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Grateful">
+
+        <meta-data
+            android:name="asset_statements"
+            android:resource="@string/asset_statements" />
+
+        <!--
+          Opens the web app full screen in Chrome (LaunchActivity.java). It keeps the browser
+          session in the app, which lets the web app update the home-screen widgets.
+        -->
+        <activity
+            android:name=".LaunchActivity"
+            android:exported="true"
+            android:label="@string/launcher_name">
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Links to the website open in the app once Android has verified assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="${webHost}" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          Chrome binds to this to open the postMessage channel with the web app (it refuses the
+          channel without it). The messages themselves arrive through TwaConnection's callback.
+        -->
+        <service
+            android:name="androidx.browser.customtabs.PostMessageService"
+            android:exported="true"
+            tools:ignore="ExportedService" />
+
+        <!-- The home-screen widgets, in the order the widget picker lists them. -->
+        <receiver
+            android:name=".WindowWidget"
+            android:exported="false"
+            android:label="@string/widget_window">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_window" />
+        </receiver>
+        <receiver
+            android:name=".TriangleWidget"
+            android:exported="false"
+            android:label="@string/widget_triangle">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_triangle" />
+        </receiver>
+        <receiver
+            android:name=".CardWidget"
+            android:exported="false"
+            android:label="@string/widget_card">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_card" />
+        </receiver>
+        <receiver
+            android:name=".FacesWidget"
+            android:exported="false"
+            android:label="@string/widget_faces">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_faces" />
+        </receiver>
+
+        <!--
+          Settings → Apps → Grateful → Storage → "Manage space" opens the site's data
+          settings in Chrome (from android-browser-helper).
+        -->
+        <activity
+            android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
+            android:exported="false">
+            <meta-data
+                android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL"
+                android:value="${webUrl}" />
+        </activity>
+    </application>
+</manifest>

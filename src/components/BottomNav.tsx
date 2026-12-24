@@ -1,36 +1,29 @@
-import { Link, useNavigate } from "@tanstack/react-router";
-import { BookHeart, BarChart3, Plus } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { BookOpen, CalendarDays, Sun } from "lucide-react";
+
+const TABS = [
+  { to: "/", label: "Today", icon: Sun },
+  { to: "/journal", label: "Journal", icon: BookOpen },
+  { to: "/patterns", label: "Patterns", icon: CalendarDays },
+] as const;
 
 export function BottomNav() {
-  const navigate = useNavigate();
-
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center pb-[max(env(safe-area-inset-bottom),1rem)]">
-      <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-border/60 bg-card/90 px-3 py-2 shadow-lg backdrop-blur-md">
-        <Link
-          to="/"
-          activeOptions={{ exact: true }}
-          className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors data-[status=active]:bg-secondary data-[status=active]:text-foreground"
-          aria-label="Journal"
-        >
-          <BookHeart className="h-5 w-5" />
-        </Link>
-
-        <button
-          onClick={() => navigate({ to: "/entry" })}
-          aria-label="Create an entry"
-          className="grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform active:scale-95"
-        >
-          <Plus className="h-6 w-6" />
-        </button>
-
-        <Link
-          to="/history"
-          className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground transition-colors data-[status=active]:bg-secondary data-[status=active]:text-foreground"
-          aria-label="History"
-        >
-          <BarChart3 className="h-5 w-5" />
-        </Link>
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t bg-background pb-[env(safe-area-inset-bottom)]">
+      <div className="mx-auto grid h-[4.75rem] max-w-md grid-cols-3">
+        {TABS.map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={to}
+            activeOptions={{ exact: true }}
+            className="group flex flex-col items-center justify-center gap-1 text-[0.8125rem] font-semibold text-muted-foreground data-[status=active]:text-foreground"
+          >
+            <span className="rounded-full px-5 py-1 transition-colors group-data-[status=active]:bg-mood-good-soft">
+              <Icon className="h-[1.375rem] w-[1.375rem]" aria-hidden />
+            </span>
+            {label}
+          </Link>
+        ))}
       </div>
     </nav>
   );

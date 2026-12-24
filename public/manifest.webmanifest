@@ -1,13 +1,13 @@
 {
-  "name": "Grateful — a daily gratitude journal",
+  "name": "Grateful, a daily gratitude journal",
   "short_name": "Grateful",
-  "description": "A calm, simple space to note what you're grateful for each day and gently track your mood over time.",
+  "description": "Tap how you feel, keep a few words, and watch your days turn into colours.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#f7f3ed",
-  "background_color": "#f7f3ed",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
   "icons": [
     {
       "src": "/icon-192.png",
@@ -26,6 +26,19 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "shortcuts": [
+    {
+      "name": "New entry",
+      "url": "/entry",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

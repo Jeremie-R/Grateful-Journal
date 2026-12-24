@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Heart, Mail, ArrowLeft } from "lucide-react";
-import { MoodFace } from "@/components/MoodFace";
+import { Logo } from "@/components/Logo";
+import { Mood } from "@/components/Mood";
+import { MoodMix } from "@/components/MoodMix";
 import { authClient } from "@/lib/auth-client";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Sign in — Grateful" },
+      { title: "Sign in to Grateful" },
       {
         name: "description",
         content: "Sign in to your daily gratitude journal with an email code or Google.",
@@ -77,89 +78,64 @@ function AuthPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-6">
-      {/* soft pastel halos */}
-      <div
-        className="pointer-events-none absolute -top-24 -left-16 h-72 w-72 rounded-full blur-3xl opacity-50"
-        style={{ background: "var(--mood-mild)" }}
-      />
-      <div
-        className="pointer-events-none absolute -bottom-28 -right-16 h-80 w-80 rounded-full blur-3xl opacity-50"
-        style={{ background: "var(--mood-good)" }}
-      />
-
-      <div className="relative z-10 w-full max-w-sm">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-5 flex items-center gap-1.5">
-            {[0, 2, 4].map((l) => (
-              <MoodFace key={l} level={l as 0 | 2 | 4} size={34} />
-            ))}
-          </div>
-          <h1 className="flex items-center gap-2 text-3xl font-bold tracking-tight">
-            <Heart className="h-6 w-6" fill="currentColor" /> Grateful
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            A calm, daily space for the things you're grateful for.
-          </p>
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col">
+      <div className="relative h-[42dvh] min-h-72 overflow-hidden rounded-b-[2.5rem]">
+        <MoodMix counts={[1, 2, 3, 6, 4]} aspect={1.1} />
+        <div className="relative flex items-center gap-3 px-6 pt-[max(env(safe-area-inset-top),1.75rem)]">
+          <Logo width={36} />
+          <span className="font-display text-[1.75rem] leading-none">Grateful</span>
         </div>
+        <div className="absolute inset-x-6 -bottom-3 flex items-end justify-around">
+          {[60, 66, 72, 88, 78].map((size, level) => (
+            <Mood key={level} level={level} full body="#ffffff" size={size} className="-mx-1" />
+          ))}
+        </div>
+      </div>
 
+      <div className="flex-1 px-6 pt-7 pb-10">
         {step === "code" ? (
-          <div className="rounded-2xl bg-card p-7 text-center shadow-sm">
-            <div
-              className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-full"
-              style={{ background: "var(--mood-good-soft)" }}
-            >
-              <Mail className="h-6 w-6" />
-            </div>
-            <h2 className="text-lg font-semibold">Check your inbox</h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              We emailed a sign-in code to{" "}
-              <span className="font-medium text-foreground">{email}</span>. It expires shortly.
+          <form onSubmit={verifyCode}>
+            <h1 className="text-3xl">Check your inbox</h1>
+            <p className="mt-2 text-muted-foreground">
+              We sent a code to <span className="font-semibold text-foreground">{email}</span>.
             </p>
-
-            <form onSubmit={verifyCode} className="mt-5">
-              <label className="sr-only" htmlFor="code">
-                Sign-in code
-              </label>
-              <input
-                id="code"
-                required
-                autoFocus
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="123456"
-                className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-center text-xl tracking-[0.4em] outline-none transition-colors focus:border-ring"
-              />
-              {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-              <button
-                type="submit"
-                disabled={busy}
-                className="mt-4 w-full rounded-2xl bg-primary px-4 py-3 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-              >
-                {busy ? "Signing in…" : "Sign in"}
-              </button>
-            </form>
-
+            <label className="mt-5 block font-semibold" htmlFor="code">
+              Sign-in code
+            </label>
+            <input
+              id="code"
+              required
+              autoFocus
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className={`${field} text-center text-2xl font-semibold tracking-[0.35em]`}
+            />
+            {error && <Problem text={error} />}
+            <button type="submit" disabled={busy} className={`${primary} mt-3`}>
+              {busy ? "Signing in" : "Sign in"}
+            </button>
             <button
+              type="button"
               onClick={() => {
                 setStep("email");
                 setError(null);
               }}
-              className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+              className="mt-3 h-12 w-full rounded-full font-semibold"
             >
-              <ArrowLeft className="h-4 w-4" /> Use a different email
+              Use a different email
             </button>
-          </div>
+          </form>
         ) : (
-          <div className="rounded-2xl bg-card p-7 shadow-sm">
+          <>
+            <h1 className="text-3xl text-balance">A few kind words about your day, kept.</h1>
             <button
               type="button"
               onClick={signInWithGoogle}
               disabled={googleBusy}
-              className="flex w-full items-center justify-center gap-2.5 rounded-2xl border border-input bg-background px-4 py-3 text-base font-semibold transition-colors hover:bg-muted disabled:opacity-60"
+              className="mt-6 flex h-14 w-full items-center justify-center gap-2.5 rounded-full border-2 border-foreground text-base font-semibold disabled:opacity-60"
             >
               <svg className="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
                 <path
@@ -179,18 +155,12 @@ function AuthPage() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
                 />
               </svg>
-              {googleBusy ? "Connecting…" : "Continue with Google"}
+              {googleBusy ? "Opening Google" : "Continue with Google"}
             </button>
 
-            <div className="my-5 flex items-center gap-3">
-              <span className="h-px flex-1 bg-border" />
-              <span className="text-xs font-medium text-muted-foreground">or</span>
-              <span className="h-px flex-1 bg-border" />
-            </div>
-
-            <form onSubmit={sendCode}>
-              <label className="mb-2 block text-sm font-medium" htmlFor="email">
-                Your email
+            <form onSubmit={sendCode} className="mt-6">
+              <label className="block font-semibold" htmlFor="email">
+                Or with your email
               </label>
               <input
                 id="email"
@@ -199,24 +169,29 @@ function AuthPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full rounded-2xl border border-input bg-background px-4 py-3 text-base outline-none transition-colors focus:border-ring"
+                className={field}
               />
-              {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
-              <button
-                type="submit"
-                disabled={busy}
-                className="mt-4 w-full rounded-2xl bg-primary px-4 py-3 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
-              >
-                {busy ? "Sending…" : "Email me a sign-in code"}
+              {error && <Problem text={error} />}
+              <button type="submit" disabled={busy} className={`${primary} mt-3`}>
+                {busy ? "Sending" : "Email me a code"}
               </button>
-              <p className="mt-4 text-center text-xs text-muted-foreground">
-                No password needed — we'll email you a one-time code.
-              </p>
             </form>
-          </div>
+          </>
         )}
       </div>
-    </div>
+    </main>
+  );
+}
+
+const field =
+  "mt-2 h-14 w-full rounded-full border-2 border-input px-5 text-base outline-none focus:border-foreground";
+const primary =
+  "h-14 w-full rounded-full bg-primary text-base font-semibold text-primary-foreground transition-transform active:scale-[0.98] disabled:opacity-60";
+
+function Problem({ text }: { text: string }) {
+  return (
+    <p role="alert" className="mt-2 font-medium text-destructive">
+      {text}
+    </p>
   );
 }

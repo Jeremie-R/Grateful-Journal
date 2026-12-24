@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">Grateful</string>
+    <string name="launcher_name">Grateful</string>
+    <string name="shortcut_new">New entry</string>
+    <string name="no_browser">Grateful needs a web browser such as Chrome.</string>
+
+    <string name="widget_window">Window</string>
+    <string name="widget_window_description">Your last two weeks in colour, seen through a window.</string>
+    <string name="widget_triangle">Triangle</string>
+    <string name="widget_triangle_description">Your last two weeks in colour, in a tilted triangle.</string>
+    <string name="widget_card">Mood card</string>
+    <string name="widget_card_description">Your last two weeks in colour and in words.</string>
+    <string name="widget_faces">Quick entry</string>
+    <string name="widget_faces_description">Tap how you feel to start today’s entry.</string>
+
+    <!-- Same words as MOODS in src/lib/journal.ts and describeMix in src/lib/analytics.ts. -->
+    <string-array name="moods">
+        <item>Rough</item>
+        <item>Low</item>
+        <item>So-so</item>
+        <item>Good</item>
+        <item>Great</item>
+    </string-array>
+    <string name="mix_title">Your last two weeks</string>
+    <string name="mix_empty">Your colours will show here</string>
+    <string name="mix_all">All %s</string>
+    <string name="mix_mixed">A bit of everything</string>
+    <string name="mix_with_one">Mostly %1$s, with a %2$s day</string>
+    <string name="mix_with_some">Mostly %1$s, with some %2$s days</string>
+    <string name="mix_spoken">Your last two weeks: %s. Open Grateful</string>
+    <string name="face_spoken">%s. Start today’s entry</string>
+</resources>

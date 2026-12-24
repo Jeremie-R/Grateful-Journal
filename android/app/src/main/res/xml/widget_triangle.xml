@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- updatePeriodMillis lets old days drop out of the colours when the app isn't opened. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_triangle_description"
+    android:initialLayout="@layout/widget_picture"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="56dp"
+    android:minResizeHeight="56dp"
+    android:previewImage="@drawable/preview_triangle"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="21600000"
+    android:widgetCategory="home_screen" />

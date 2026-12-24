@@ -1,246 +1,384 @@
-import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { X, Check, Trash2, CalendarIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { ArrowLeft, CalendarDays, Camera, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { Mood } from "@/components/Mood";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { specialsByUse } from "@/lib/analytics";
+import { MOOD_COLORS } from "@/lib/art";
+import { daysAgo } from "@/lib/dates";
+import { deletePhoto, savePhoto } from "@/lib/entries.functions";
 import {
   MOODS,
-  SPECIALS,
-  GRATITUDE_PREFIX,
+  NO_MOOD_QUESTION,
+  isEmptyEntry,
+  moodByLevel,
   moodColor,
+  photoUrl,
   type JournalEntry,
-  type MoodLevel,
 } from "@/lib/journal";
-import { MoodFace } from "@/components/MoodFace";
-import { saveEntry, deleteEntry } from "@/lib/entries.functions";
+import { shrinkPhoto } from "@/lib/photo";
+import {
+  ensureSaved,
+  flush,
+  putDraft,
+  removeEntry,
+  setPhoto,
+  undoRemove,
+  useEntries,
+  useSaveState,
+} from "@/lib/sync";
 
-interface EntryEditorProps {
-  existing?: JournalEntry | null;
-}
+const SAVE_LABEL = {
+  saved: "Saved",
+  saving: "Saving",
+  waiting: "Kept on this device. Will save when you’re back online",
+};
 
-export function EntryEditor({ existing }: EntryEditorProps) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const save = useServerFn(saveEntry);
-  const remove = useServerFn(deleteEntry);
-
-  const [mood, setMood] = useState<MoodLevel | null>(
-    existing?.mood != null ? (existing.mood as MoodLevel) : null,
-  );
-  const [specials, setSpecials] = useState<string[]>(existing?.specials ?? []);
-  const [gratitude, setGratitude] = useState<string>(
-    existing?.gratitude != null && existing.gratitude.trim() !== ""
-      ? existing.gratitude
-      : GRATITUDE_PREFIX,
-  );
-  const [note, setNote] = useState<string>(existing?.note ?? "");
-  const [entryDate, setEntryDate] = useState<Date>(
-    () => new Date(existing?.created_at ?? Date.now()),
-  );
+/**
+ * Writes an entry. There's no save button to forget: every change is kept as it happens
+ * (src/lib/sync.ts), and leaving is always safe.
+ */
+export function EntryEditor({ initial, isNew }: { initial: JournalEntry; isNew?: boolean }) {
+  const router = useRouter();
+  const { entries } = useEntries();
+  const [entry, setEntry] = useState(initial);
+  const [touched, setTouched] = useState(!isNew);
   const [dateOpen, setDateOpen] = useState(false);
+  const state = useSaveState(entry.id);
+  const latest = useRef(entry);
+  const gone = useRef(false);
 
-  const saveMutation = useMutation({
-    mutationFn: () =>
-      save({
-        data: {
-          id: existing?.id,
-          mood,
-          specials,
-          gratitude:
-            gratitude.trim() === "" || gratitude.trim() === GRATITUDE_PREFIX.trim()
-              ? null
-              : gratitude.trim(),
-          note: note.trim() === "" ? null : note.trim(),
-          created_at: entryDate.toISOString(),
-        },
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["entries"] });
-      navigate({ to: "/" });
-    },
-  });
+  // Fixed for this visit, so the buttons don't move while they're being tapped.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const specials = useMemo(() => specialsByUse(entries), []);
 
-  const deleteMutation = useMutation({
-    mutationFn: () => remove({ data: { id: existing!.id } }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["entries"] });
-      navigate({ to: "/" });
-    },
-  });
-
-  function toggleSpecial(key: string) {
-    setSpecials((prev) =>
-      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key],
-    );
+  function change(patch: Partial<JournalEntry>) {
+    const next = { ...latest.current, ...patch };
+    latest.current = next;
+    setEntry(next);
+    setTouched(true);
+    putDraft(next);
   }
 
-  const todayLabel = entryDate.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  // Opened from a mood, here or on a widget: that tap already is an entry.
+  useEffect(() => {
+    if (isNew && latest.current.mood != null) change({});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  function pickDate(d: Date | undefined) {
-    if (!d) return;
-    const next = new Date(d);
-    next.setHours(
-      entryDate.getHours(),
-      entryDate.getMinutes(),
-      entryDate.getSeconds(),
-      entryDate.getMilliseconds(),
-    );
-    setEntryDate(next);
+  // Leaving with everything cleared out means there's no entry to keep.
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      const last = latest.current;
+      if (gone.current) return;
+      if (isEmptyEntry(last)) void removeEntry(last.id).catch(() => {});
+      else void flush();
+    };
+  }, []);
+
+  // The phone's status bar takes the colour of the header under it.
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!meta) return;
+    if (entry.mood != null) meta.content = MOOD_COLORS[entry.mood];
+    return () => {
+      meta.content = "#ffffff";
+    };
+  }, [entry.mood]);
+
+  function leave() {
+    if (window.history.length > 1) router.history.back();
+    else void router.navigate({ to: "/", replace: true });
+  }
+
+  async function remove() {
+    const removed = latest.current;
+    gone.current = true;
+    leave();
+    try {
+      await removeEntry(removed.id);
+      toast("Entry deleted", {
+        duration: 8000,
+        action: { label: "Undo", onClick: () => undoRemove(removed) },
+      });
+    } catch {
+      void router.options.context.queryClient.invalidateQueries({ queryKey: ["entries"] });
+      toast("Couldn’t delete it. Check your connection.");
+    }
+  }
+
+  function pickDate(day: Date | undefined) {
+    if (!day) return;
+    const date = new Date(entry.created_at);
+    date.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
+    change({ created_at: date.toISOString() });
     setDateOpen(false);
   }
 
+  const mood = moodByLevel(entry.mood);
+  const date = new Date(entry.created_at);
+
   return (
-    <div className="relative min-h-screen">
-      {/* Top blurred halo of the selected emotion color */}
+    <main className="min-h-dvh pb-16">
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-0 h-64 transition-opacity duration-500"
-        style={{
-          opacity: mood != null ? 0.55 : 0,
-          background:
-            mood != null
-              ? `radial-gradient(60% 100% at 50% 0%, ${moodColor(mood)} 0%, transparent 70%)`
-              : "transparent",
-        }}
-      />
-
-      <div className="relative z-10 mx-auto max-w-md px-4 pb-32 pt-4">
-        {/* Top bar */}
-        <div className="flex items-center justify-between">
-          <button
-            onClick={() => navigate({ to: "/" })}
-            aria-label="Close"
-            className="grid h-10 w-10 place-items-center rounded-full bg-card/70 text-foreground/70 backdrop-blur transition-colors hover:text-foreground"
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <Popover open={dateOpen} onOpenChange={setDateOpen}>
-            <PopoverTrigger asChild>
+        className="relative pt-[max(env(safe-area-inset-top),1rem)] transition-colors duration-300"
+        style={{ backgroundColor: moodColor(entry.mood) }}
+      >
+        <div className="mx-auto max-w-md px-4">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={leave}
+              aria-label="Back"
+              className="grid h-12 w-12 place-items-center rounded-full bg-card"
+            >
+              <ArrowLeft className="h-5 w-5" aria-hidden />
+            </button>
+            <Popover open={dateOpen} onOpenChange={setDateOpen}>
+              <PopoverTrigger className="flex h-12 items-center gap-2 rounded-full bg-card px-5 text-[0.9375rem] font-semibold">
+                <CalendarDays className="h-[1.125rem] w-[1.125rem]" aria-hidden />
+                <span className="sr-only">Change the date: </span>
+                {daysAgo(date) === 0
+                  ? "Today"
+                  : date.toLocaleDateString("en-GB", {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "long",
+                    })}
+              </PopoverTrigger>
+              <PopoverContent className="w-auto rounded-3xl p-2" align="center">
+                <Calendar
+                  mode="single"
+                  weekStartsOn={1}
+                  selected={date}
+                  onSelect={pickDate}
+                  disabled={{ after: new Date() }}
+                  defaultMonth={date}
+                  autoFocus
+                />
+              </PopoverContent>
+            </Popover>
+            {touched ? (
               <button
-                aria-label="Change date"
-                className="inline-flex items-center gap-1.5 rounded-full bg-card/70 px-3 py-1.5 text-sm font-medium text-muted-foreground backdrop-blur transition-colors hover:text-foreground"
+                onClick={() => void remove()}
+                aria-label="Delete this entry"
+                className="grid h-12 w-12 place-items-center rounded-full bg-card"
               >
-                <CalendarIcon className="h-4 w-4" />
-                {todayLabel}
+                <Trash2 className="h-5 w-5" aria-hidden />
               </button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="center">
-              <Calendar
-                mode="single"
-                selected={entryDate}
-                onSelect={pickDate}
-                disabled={{ after: new Date() }}
-                defaultMonth={entryDate}
-                initialFocus
-                className="p-3 pointer-events-auto"
-              />
-            </PopoverContent>
-          </Popover>
-          <div className="w-10" />
-        </div>
+            ) : (
+              <span className="w-12" />
+            )}
+          </div>
 
-        {/* How do you feel */}
-        <section className="mt-6">
-          <h2 className="text-center text-xl font-bold">How do you feel?</h2>
+          <div className="mt-4 flex h-[13.5rem] flex-col items-center justify-end">
+            {mood ? (
+              <>
+                <Mood
+                  key={mood.level}
+                  level={mood.level}
+                  full
+                  size={156}
+                  body={`var(--mood-${mood.token}-soft)`}
+                  className="motion-safe:animate-hop"
+                />
+                <h1 className="mt-1 text-[2.5rem] leading-12">{mood.label}</h1>
+              </>
+            ) : (
+              <h1 className="pb-10 text-[2.125rem] leading-10">How are you?</h1>
+            )}
+          </div>
 
-          <div className="mt-6 flex items-end justify-between px-1">
+          <div className="mt-4 grid grid-cols-5 gap-2">
             {MOODS.map((m) => (
-              <MoodFace
+              <button
                 key={m.level}
-                level={m.level}
-                size={54}
-                selected={mood === m.level}
-                dimmed={mood != null && mood !== m.level}
-                onClick={() => setMood(m.level)}
-              />
+                onClick={() => change({ mood: entry.mood === m.level ? null : m.level })}
+                aria-label={m.label}
+                aria-pressed={entry.mood === m.level}
+                className="grid h-16 place-items-center rounded-[1.4rem] border-3 border-transparent bg-card transition-colors aria-pressed:border-foreground"
+              >
+                <Mood level={m.level} size={44} />
+              </button>
             ))}
           </div>
-
-        </section>
-
-        {/* What was special */}
-        <section className="mt-9">
-          <h2 className="text-center text-xl font-bold">What is special about today?</h2>
-          <div className="mt-5 grid grid-cols-5 gap-3">
-            {SPECIALS.map((s) => {
-              const Icon = s.icon;
-              const active = specials.includes(s.key);
-              return (
-                <button
-                  key={s.key}
-                  onClick={() => toggleSpecial(s.key)}
-                  aria-label={s.label}
-                  aria-pressed={active}
-                  className={`grid aspect-square place-items-center rounded-2xl transition-all ${
-                    active
-                      ? "bg-primary text-primary-foreground scale-105 shadow-sm"
-                      : "bg-secondary text-foreground/60 hover:text-foreground"
-                  }`}
-                >
-                  <Icon className="h-6 w-6" />
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Gratitude */}
-        <section className="mt-9">
-          <h2 className="text-lg font-bold">Something to be grateful for</h2>
-          <textarea
-            value={gratitude}
-            onChange={(e) => setGratitude(e.target.value)}
-            onFocus={(e) => {
-              // place caret at end when it starts with the prefix
-              const v = e.target.value;
-              e.target.setSelectionRange(v.length, v.length);
-            }}
-            rows={3}
-            className="mt-3 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base outline-none focus:border-ring"
-          />
-        </section>
-
-        {/* Something more */}
-        <section className="mt-6">
-          <h2 className="text-lg font-bold">Something more</h2>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            rows={3}
-            placeholder="Any other thoughts…"
-            className="mt-3 w-full resize-none rounded-2xl border border-input bg-card px-4 py-3 text-base outline-none focus:border-ring"
-          />
-        </section>
-
-        {existing && (
-          <div className="mt-8 flex justify-center">
-            <button
-              onClick={() => deleteMutation.mutate()}
-              disabled={deleteMutation.isPending}
-              className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-destructive disabled:opacity-60"
-            >
-              <Trash2 className="h-4 w-4" /> Delete entry
-            </button>
-          </div>
-        )}
+        </div>
+        <svg
+          viewBox="0 0 390 56"
+          preserveAspectRatio="none"
+          className="block h-14 w-full"
+          aria-hidden
+        >
+          <path d="M0 57C90 0 300 0 390 57Z" fill="var(--background)" />
+        </svg>
       </div>
 
-      {/* Save bar */}
-      <div className="fixed inset-x-0 bottom-0 z-20 flex justify-center pb-[max(env(safe-area-inset-bottom),1rem)]">
+      <div className="mx-auto max-w-md px-5">
+        <p className="h-6 text-center text-sm font-medium text-muted-foreground" role="status">
+          {touched && !isEmptyEntry(entry) ? SAVE_LABEL[state] : ""}
+        </p>
+
+        <label htmlFor="gratitude" className="mt-1 block font-display text-[1.4375rem] leading-7">
+          {mood?.question ?? NO_MOOD_QUESTION}
+        </label>
+        <textarea
+          id="gratitude"
+          value={entry.gratitude ?? ""}
+          onChange={(e) => change({ gratitude: e.target.value || null })}
+          className="mt-3 field-sizing-content min-h-24 w-full resize-none rounded-3xl border-2 border-foreground px-4 py-3.5 text-lg leading-7 outline-none focus-visible:ring-3 focus-visible:ring-mood-good"
+        />
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {specials.map(({ key, label, icon: Icon }) => {
+            const on = entry.specials.includes(key);
+            return (
+              <button
+                key={key}
+                aria-pressed={on}
+                onClick={() =>
+                  change({
+                    specials: on
+                      ? entry.specials.filter((s) => s !== key)
+                      : [...entry.specials, key],
+                  })
+                }
+                className="flex h-11 items-center gap-1.5 rounded-full bg-secondary pr-4 pl-3.5 text-[0.9375rem] font-semibold transition-colors aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              >
+                <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden />
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <Photo
+          entry={entry}
+          onChange={(photo_at) => {
+            const next = { ...latest.current, photo_at };
+            latest.current = next;
+            setEntry(next);
+          }}
+          beforeUpload={() => change({})}
+        />
+
+        <label htmlFor="note" className="mt-7 block font-display text-xl">
+          Anything else on your mind?
+        </label>
+        <textarea
+          id="note"
+          value={entry.note ?? ""}
+          onChange={(e) => change({ note: e.target.value || null })}
+          className="mt-3 field-sizing-content min-h-24 w-full resize-none rounded-3xl border-2 border-input px-4 py-3.5 text-[1.0625rem] leading-7 outline-none focus:border-foreground"
+        />
+
         <button
-          onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending}
-          className="inline-flex items-center gap-2 rounded-full bg-primary px-8 py-3.5 text-base font-semibold text-primary-foreground shadow-lg transition-transform active:scale-95 disabled:opacity-60"
+          onClick={leave}
+          className="mt-6 h-15 w-full rounded-full bg-primary text-lg font-semibold text-primary-foreground transition-transform active:scale-[0.98]"
         >
-          <Check className="h-5 w-5" />
-          {saveMutation.isPending ? "Saving…" : existing ? "Save changes" : "Save entry"}
+          Done
         </button>
       </div>
+    </main>
+  );
+}
+
+function Photo({
+  entry,
+  onChange,
+  beforeUpload,
+}: {
+  entry: JournalEntry;
+  onChange: (photo_at: string | null) => void;
+  beforeUpload: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const url = preview ?? photoUrl(entry);
+
+  async function upload(file: File) {
+    setError(null);
+    let jpeg: string;
+    try {
+      jpeg = await shrinkPhoto(file);
+    } catch {
+      setError("This photo can’t be opened here. Try a JPEG or PNG.");
+      return;
+    }
+    setPreview(`data:image/jpeg;base64,${jpeg}`);
+    try {
+      // The photo hangs on its entry, so the entry has to be there first.
+      beforeUpload();
+      await ensureSaved(entry.id);
+      const { photo_at } = await savePhoto({ data: { id: entry.id, jpeg } });
+      setPhoto(entry.id, photo_at);
+      onChange(photo_at);
+    } catch {
+      setError("The photo didn’t upload. Check your connection and add it again.");
+    }
+    setPreview(null);
+  }
+
+  async function remove() {
+    setError(null);
+    try {
+      await deletePhoto({ data: { id: entry.id } });
+      setPhoto(entry.id, null);
+      onChange(null);
+    } catch {
+      setError("The photo couldn’t be removed. Check your connection.");
+    }
+  }
+
+  return (
+    <div className="mt-5">
+      {url ? (
+        <div className="relative overflow-hidden rounded-3xl">
+          <img
+            src={url}
+            alt="Your photo for this entry"
+            className={`max-h-96 w-full object-cover ${preview ? "opacity-60" : ""}`}
+          />
+          {preview ? (
+            <span className="absolute bottom-3 left-3 rounded-full bg-card px-4 py-2 text-sm font-semibold">
+              Uploading
+            </span>
+          ) : (
+            <button
+              onClick={() => void remove()}
+              aria-label="Remove the photo"
+              className="absolute top-3 right-3 grid h-11 w-11 place-items-center rounded-full bg-card"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          )}
+        </div>
+      ) : (
+        <button
+          onClick={() => input.current?.click()}
+          className="flex h-14 w-full items-center justify-center gap-2.5 rounded-full border-2 border-foreground text-base font-semibold"
+        >
+          <Camera className="h-5 w-5" aria-hidden /> Add a photo
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-[0.9375rem] font-medium text-destructive">
+          {error}
+        </p>
+      )}
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void upload(file);
+        }}
+      />
     </div>
   );
 }

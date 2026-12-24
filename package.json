@@ -12,8 +12,8 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@fontsource-variable/nunito": "^5.2.7",
-    "@fontsource-variable/quicksand": "^5.2.10",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource/young-serif": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
     "@neon/auth": "^0.9.0",
     "@neondatabase/serverless": "^1.2.2",

@@ -37,3 +37,15 @@ dist-ssr
 !.env.example
 
 .vercel
+
+# Android: local SDK path, build output, and the release keystore with its passwords
+android/local.properties
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/keystore/
+android/keystore.properties
+*.jks
+*.keystore
+*.apk

@@ -1,196 +1,112 @@
-import { MOODS, SPECIALS, type JournalEntry } from "@/lib/journal";
+import { MOODS, SPECIALS, gratitudeText, type JournalEntry } from "@/lib/journal";
+import { dayKey, daysAgo } from "@/lib/dates";
 
-export function withinDays(entries: JournalEntry[], days: number): JournalEntry[] {
-  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
-  return entries.filter((e) => new Date(e.created_at).getTime() >= cutoff);
+/** The mood card and the widgets look at this many days, today included. */
+export const MIX_DAYS = 14;
+
+/** How often each mood was logged, by level. */
+export function moodCounts(entries: JournalEntry[]): number[] {
+  const counts = MOODS.map(() => 0);
+  for (const e of entries) if (e.mood != null) counts[e.mood]++;
+  return counts;
 }
 
-const MOOD_TOKENS = ["sad", "mild", "avg", "okay", "good"] as const;
-
-export interface MoodPoint {
-  level: number;
-  token: string;
-  created_at: string;
+export function recentEntries(entries: JournalEntry[], days = MIX_DAYS): JournalEntry[] {
+  return entries.filter((e) => {
+    const n = daysAgo(e.created_at);
+    return n >= 0 && n < days;
+  });
 }
 
-/**
- * The last `n` entries that have a mood logged, ordered oldest -> newest
- * (so the most recent sits on the right of the line chart).
- */
-export function lastNEntriesMoods(entries: JournalEntry[], n: number): MoodPoint[] {
-  return entries
-    .filter((e) => e.mood != null)
-    .slice()
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-    .slice(-n)
-    .map((e) => ({
-      level: e.mood as number,
-      token: MOOD_TOKENS[e.mood as number],
-      created_at: e.created_at,
-    }));
+/** The most frequent mood; on a tie, the brighter one. */
+export function topMood(counts: number[]): number | null {
+  const max = Math.max(...counts);
+  return max > 0 ? counts.lastIndexOf(max) : null;
 }
 
-/**
- * All mood points logged within the last `days`, ordered oldest -> newest
- * (so the most recent sits on the right of the line chart).
- */
-export function recentMoodPoints(entries: JournalEntry[], days: number): MoodPoint[] {
-  return withinDays(entries, days)
-    .filter((e) => e.mood != null)
-    .slice()
-    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-    .map((e) => ({
-      level: e.mood as number,
-      token: MOOD_TOKENS[e.mood as number],
-      created_at: e.created_at,
-    }));
+/** Puts a mood mix into words: "Mostly good, with some low days". */
+export function describeMix(counts: number[]): string {
+  const total = counts.reduce((a, b) => a + b, 0);
+  const top = topMood(counts);
+  if (top == null) return "Your colours will show here";
+  const name = (level: number) => MOODS[level].label.toLowerCase();
+  if (counts[top] === total) return `All ${name(top)}`;
+  // Same threshold as MoodData.java, so the card and the widget agree.
+  if (counts[top] / total < 0.35) return "A bit of everything";
+  const rest = counts.map((c, i) => (i === top ? 0 : c));
+  const second = topMood(rest)!;
+  return `Mostly ${name(top)}, with ${rest[second] === 1 ? `a ${name(second)} day` : `some ${name(second)} days`}`;
 }
 
-export interface MoodWeight {
-  level: number;
-  token: string;
-  share: number; // 0..1
-}
-
-/** Per-mood share over the last `days`, only moods that appear, by level asc. */
-export function recentMoodWeights(entries: JournalEntry[], days: number): MoodWeight[] {
-  const recent = withinDays(entries, days).filter((e) => e.mood != null);
-  const total = recent.length || 1;
-  return MOODS.map((m) => {
-    const count = recent.filter((e) => e.mood === m.level).length;
-    return { level: m.level, token: m.token, share: count / total };
-  }).filter((w) => w.share > 0);
-}
-
-export interface RecentSpecial {
-  key: string;
-  label: string;
-  count: number;
-}
-
-/** Per-special counts over the last `days`, descending, only those present. */
-export function recentSpecialCounts(entries: JournalEntry[], days: number): RecentSpecial[] {
-  const recent = withinDays(entries, days);
-  return SPECIALS.map((s) => ({
-    key: s.key,
-    label: s.label,
-    count: recent.filter((e) => e.specials.includes(s.key)).length,
-  }))
-    .filter((s) => s.count > 0)
-    .sort((a, b) => b.count - a.count);
-}
-
-export interface MoodSlice {
-  level: number;
-  token: string;
-  label: string;
-  count: number;
-  pct: number;
-  /** specials most correlated with this mood, by key */
-  topSpecials: string[];
-}
-
-export function moodDistribution(entries: JournalEntry[]): MoodSlice[] {
-  const withMood = entries.filter((e) => e.mood != null);
-  const total = withMood.length || 1;
-
-  return MOODS.map((m) => {
-    const ofMood = withMood.filter((e) => e.mood === m.level);
-    const specialCounts = new Map<string, number>();
-    for (const e of ofMood) {
-      for (const s of e.specials) {
-        specialCounts.set(s, (specialCounts.get(s) ?? 0) + 1);
-      }
-    }
-    const topSpecials = Array.from(specialCounts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([k]) => k);
-
-    return {
-      level: m.level,
-      token: m.token,
-      label: m.label,
-      count: ofMood.length,
-      pct: Math.round((ofMood.length / total) * 100),
-      topSpecials,
-    };
-  })
-    .filter((s) => s.count > 0)
-    .sort((a, b) => b.count - a.count);
-}
-
-const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-export interface MonthBar {
-  label: string;
-  sad: number;
-  mild: number;
-  avg: number;
-  okay: number;
-  good: number;
-}
-
-/** last 12 months, oldest -> newest */
-export function monthlyMoodBars(entries: JournalEntry[]): MonthBar[] {
-  const now = new Date();
-  const bars: MonthBar[] = [];
-  const buckets = new Map<string, MonthBar>();
-
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    const bar: MonthBar = {
-      label: MONTH_SHORT[d.getMonth()],
-      sad: 0, mild: 0, avg: 0, okay: 0, good: 0,
-    };
-    buckets.set(key, bar);
-    bars.push(bar);
+/** The mood that stands for each day: its brightest entry. */
+export function moodByDay(entries: JournalEntry[]): Map<string, number> {
+  const days = new Map<string, number>();
+  for (const e of entries) {
+    if (e.mood == null) continue;
+    const key = dayKey(e.created_at);
+    days.set(key, Math.max(days.get(key) ?? 0, e.mood));
   }
+  return days;
+}
 
-  const tokens = ["sad", "mild", "avg", "okay", "good"] as const;
+export interface MonthMix {
+  key: string;
+  date: Date;
+  counts: number[];
+}
+
+/** Every month from the first mood to now, newest first, leaving out empty ones. */
+export function monthMixes(entries: JournalEntry[]): MonthMix[] {
+  const months = new Map<string, MonthMix>();
   for (const e of entries) {
     if (e.mood == null) continue;
     const d = new Date(e.created_at);
-    const key = `${d.getFullYear()}-${d.getMonth()}`;
-    const bar = buckets.get(key);
-    if (bar) bar[tokens[e.mood]] += 1;
+    const key = dayKey(d).slice(0, 7);
+    if (!months.has(key))
+      months.set(key, {
+        key,
+        date: new Date(d.getFullYear(), d.getMonth(), 1),
+        counts: MOODS.map(() => 0),
+      });
+    months.get(key)!.counts[e.mood]++;
   }
-  return bars;
+  return [...months.values()].sort((a, b) => b.key.localeCompare(a.key));
 }
 
-export interface SpecialSlice {
+export interface SpecialCount {
   key: string;
-  label: string;
-  count: number;
+  days: number;
 }
 
-export function specialDistribution(entries: JournalEntry[]): SpecialSlice[] {
+/** What shows up on good and great days, most often first. */
+export function goodDaySpecials(entries: JournalEntry[]): SpecialCount[] {
+  const good = entries.filter((e) => e.mood != null && e.mood >= 3);
   return SPECIALS.map((s) => ({
     key: s.key,
-    label: s.label,
-    count: entries.filter((e) => e.specials.includes(s.key)).length,
+    days: new Set(good.filter((e) => e.specials.includes(s.key)).map((e) => dayKey(e.created_at)))
+      .size,
   }))
-    .filter((s) => s.count > 0)
-    .sort((a, b) => b.count - a.count);
+    .filter((s) => s.days > 0)
+    .sort((a, b) => b.days - a.days);
 }
 
-export interface SpecialMoodStack {
-  key: string;
-  label: string;
-  total: number;
-  moods: { token: string; level: number; count: number }[];
+/** Special keys by how often this person uses them, so theirs come first. */
+export function specialsByUse(entries: JournalEntry[]) {
+  const uses = new Map<string, number>();
+  for (const e of entries) for (const s of e.specials) uses.set(s, (uses.get(s) ?? 0) + 1);
+  return [...SPECIALS].sort((a, b) => (uses.get(b.key) ?? 0) - (uses.get(a.key) ?? 0));
 }
 
-/** For each special, the distribution of moods assigned alongside it */
-export function specialMoodCorrelation(entries: JournalEntry[]): SpecialMoodStack[] {
-  return SPECIALS.map((s) => {
-    const rel = entries.filter((e) => e.specials.includes(s.key) && e.mood != null);
-    const moods = MOODS.map((m) => ({
-      token: m.token,
-      level: m.level,
-      count: rel.filter((e) => e.mood === m.level).length,
-    }));
-    return { key: s.key, label: s.label, total: rel.length, moods };
-  }).filter((s) => s.total > 0);
+/** A good moment from at least a month ago. The same one all day, another one tomorrow. */
+export function lookBack(entries: JournalEntry[], now = new Date()): JournalEntry | null {
+  const old = entries.filter(
+    (e) =>
+      e.mood != null &&
+      e.mood >= 3 &&
+      gratitudeText(e).length > 12 &&
+      daysAgo(e.created_at, now) >= 30,
+  );
+  if (old.length === 0) return null;
+  const day = Math.floor(now.getTime() / 86_400_000);
+  return old[(day * 7) % old.length];
 }

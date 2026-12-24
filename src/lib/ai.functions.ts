@@ -2,8 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { generateText, RetryError } from "ai";
 import { requireUser } from "@/lib/auth-middleware";
 import { db } from "@/lib/db.server";
-
-const MOOD_LABELS = ["Sad", "Mild", "Average", "Okay", "Good"];
+import { MOODS } from "@/lib/journal";
 
 interface ReflectionRow {
   mood: number | null;
@@ -19,7 +18,7 @@ export const generateReflection = createServerFn({ method: "POST" })
     const entries = (await db()`
       SELECT mood, specials, gratitude, note, created_at
       FROM entries
-      WHERE user_id = ${context.userId}
+      WHERE user_id = ${context.userId} AND deleted_at IS NULL
       ORDER BY created_at DESC
       LIMIT 120`) as ReflectionRow[];
 
@@ -32,7 +31,7 @@ export const generateReflection = createServerFn({ method: "POST" })
 
     const lines = entries
       .map((e) => {
-        const mood = e.mood != null ? MOOD_LABELS[e.mood] : "—";
+        const mood = e.mood != null ? MOODS[e.mood].label : "—";
         const date = e.created_at.toISOString().slice(0, 10);
         const specials = e.specials.join(", ") || "—";
         const grat = e.gratitude?.trim() || "—";

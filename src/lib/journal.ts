@@ -16,37 +16,35 @@ export type MoodLevel = 0 | 1 | 2 | 3 | 4;
 
 export interface MoodDef {
   level: MoodLevel;
-  key: string;
   label: string;
-  /** tailwind token name suffix, e.g. "sad" -> bg-mood-sad */
-  token: "sad" | "mild" | "avg" | "okay" | "good";
-  /** mouth curvature from -1 (frown / sad) to 1 (smile / happy) */
-  curve: number;
+  /** Tailwind token suffix: `mood-good`, `mood-good-soft`. */
+  token: "rough" | "low" | "soso" | "good" | "great";
+  /** What the entry page asks. A hard day shouldn't be asked what was great about it. */
+  question: string;
 }
 
 export const MOODS: MoodDef[] = [
-  { level: 0, key: "sad", label: "Sad", token: "sad", curve: -1 },
-  { level: 1, key: "mild", label: "Mild", token: "mild", curve: -0.5 },
-  { level: 2, key: "average", label: "Average", token: "avg", curve: 0 },
-  { level: 3, key: "okay", label: "Okay", token: "okay", curve: 0.5 },
-  { level: 4, key: "good", label: "Good", token: "good", curve: 1 },
+  { level: 0, label: "Rough", token: "rough", question: "Did anything help, even a little?" },
+  { level: 1, label: "Low", token: "low", question: "What was one small kind thing?" },
+  { level: 2, label: "So-so", token: "soso", question: "What made it a bit lighter?" },
+  { level: 3, label: "Good", token: "good", question: "What made it good?" },
+  { level: 4, label: "Great", token: "great", question: "What do you want to remember?" },
 ];
+export const NO_MOOD_QUESTION = "What are you grateful for?";
 
 export function moodByLevel(level: number | null | undefined): MoodDef | null {
-  if (level == null) return null;
-  return MOODS.find((m) => m.level === level) ?? null;
+  return level == null ? null : (MOODS[level] ?? null);
 }
 
-/** CSS var for a mood background (the saturated emotion color) */
 export function moodColor(level: number | null | undefined): string {
-  const m = moodByLevel(level);
-  return m ? `var(--mood-${m.token})` : "var(--muted)";
+  const mood = moodByLevel(level);
+  return mood ? `var(--mood-${mood.token})` : "var(--muted)";
 }
 
-/** CSS var for the soft tinted background variant */
+/** A tint of the mood, for cards with text on them. */
 export function moodSoftColor(level: number | null | undefined): string {
-  const m = moodByLevel(level);
-  return m ? `var(--mood-${m.token}-soft)` : "var(--muted)";
+  const mood = moodByLevel(level);
+  return mood ? `var(--mood-${mood.token}-soft)` : "var(--muted)";
 }
 
 export interface SpecialDef {
@@ -56,23 +54,21 @@ export interface SpecialDef {
 }
 
 export const SPECIALS: SpecialDef[] = [
-  { key: "weather", label: "Weather", icon: Cloud },
-  { key: "night", label: "Night", icon: Moon },
-  { key: "game", label: "Game", icon: Gamepad2 },
+  { key: "friends", label: "Friends", icon: Users },
+  { key: "work", label: "Work", icon: Briefcase },
   { key: "nature", label: "Nature", icon: Leaf },
+  { key: "music", label: "Music", icon: Music },
+  { key: "food", label: "Food", icon: Utensils },
   { key: "sport", label: "Sport", icon: Bike },
   { key: "energy", label: "Energy", icon: Zap },
-  { key: "food", label: "Food", icon: Utensils },
-  { key: "friends", label: "Friends", icon: Users },
-  { key: "music", label: "Music", icon: Music },
-  { key: "work", label: "Work", icon: Briefcase },
+  { key: "night", label: "Night", icon: Moon },
+  { key: "weather", label: "Weather", icon: Cloud },
+  { key: "game", label: "Games", icon: Gamepad2 },
 ];
 
 export function specialByKey(key: string): SpecialDef | undefined {
   return SPECIALS.find((s) => s.key === key);
 }
-
-export const GRATITUDE_PREFIX = "I am grateful for ";
 
 export interface JournalEntry {
   id: string;
@@ -82,4 +78,40 @@ export interface JournalEntry {
   note: string | null;
   created_at: string;
   updated_at: string;
+  /** When its photo was added, or null without one. Also the photo's version in its URL. */
+  photo_at: string | null;
+}
+
+export const photoUrl = (entry: Pick<JournalEntry, "id" | "photo_at">) =>
+  entry.photo_at
+    ? `/api/photo/${entry.id}?v=${encodeURIComponent(new Date(entry.photo_at).getTime())}`
+    : null;
+
+/**
+ * The entry editor used to start every text with "I am grateful for". Entries keep what was
+ * written; lists show the part that says something.
+ */
+export function gratitudeText(entry: Pick<JournalEntry, "gratitude">): string {
+  const text = entry.gratitude?.trim() ?? "";
+  const rest = text.replace(/^i am grateful for\s*/i, "");
+  return rest ? rest[0].toUpperCase() + rest.slice(1) : "";
+}
+
+/** The line that stands for an entry in a list: what it's about, or how it felt. */
+export function entryTitle(entry: JournalEntry): string {
+  return (
+    gratitudeText(entry) ||
+    entry.note?.trim() ||
+    (entry.mood != null ? `A ${MOODS[entry.mood].label.toLowerCase()} day` : "A moment")
+  );
+}
+
+export function isEmptyEntry(e: JournalEntry): boolean {
+  return (
+    e.mood == null &&
+    e.specials.length === 0 &&
+    !e.gratitude?.trim() &&
+    !e.note?.trim() &&
+    !e.photo_at
+  );
 }

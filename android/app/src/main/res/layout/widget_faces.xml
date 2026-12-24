@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The five moods in a row. Each one starts today's entry. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_faces_background"
+    android:clipToOutline="true"
+    android:orientation="horizontal"
+    android:paddingHorizontal="12dp"
+    android:paddingVertical="8dp">
+
+    <ImageView
+        android:id="@+id/face_0"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/app_name"
+        android:paddingHorizontal="3dp"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/face_1"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/app_name"
+        android:paddingHorizontal="3dp"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/face_2"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/app_name"
+        android:paddingHorizontal="3dp"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/face_3"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/app_name"
+        android:paddingHorizontal="3dp"
+        android:scaleType="fitCenter" />
+
+    <ImageView
+        android:id="@+id/face_4"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/app_name"
+        android:paddingHorizontal="3dp"
+        android:scaleType="fitCenter" />
+</LinearLayout>

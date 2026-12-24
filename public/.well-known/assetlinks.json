@@ -1,0 +1,13 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.use_as_origin"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.roberrini.grateful",
+      "sha256_cert_fingerprints": ["80:56:CA:B2:B9:A7:17:DD:86:A1:00:CB:AA:A3:E9:FD:63:31:AD:79:07:A3:86:5C:C2:61:AE:4B:B6:CF:42:E4"]
+    }
+  }
+]
